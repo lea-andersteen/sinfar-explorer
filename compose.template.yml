@@ -1,0 +1,80 @@
+  services:
+     ${APP_NAME}_frontend:
+      build: ./frontend
+      container_name:  ${APP_NAME}_frontend
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers. ${APP_NAME}_frontend.entrypoints=websecure"
+        - "traefik.http.routers. ${APP_NAME}_frontend.rule=Host(` ${APP_NAME}.localhost`)"
+        - "traefik.http.services. ${APP_NAME}_frontend.loadbalancer.server.port=5173"
+        - "traefik.http.routers. ${APP_NAME}_frontend.tls=true"
+      depends_on:
+        -  ${APP_NAME}_backend
+      networks:
+        - proxy
+        -  ${APP_NAME}_network
+      volumes:
+        - ./frontend/src:/app/src
+     ${APP_NAME}_backend:
+      build: ./backend
+      container_name:  ${APP_NAME}_backend
+      ports:
+        - "3000:3000"
+      volumes:
+        - ./backend:/app
+      command: npm run dev
+      depends_on:
+        -  ${APP_NAME}_postgres
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers. ${APP_NAME}_backend.entrypoints=websecure"
+        - "traefik.http.routers. ${APP_NAME}_backend.rule=Host(` ${APP_NAME}-api.localhost`)"
+        - "traefik.http.services. ${APP_NAME}_backend.loadbalancer.server.port=3000"
+        - "traefik.http.routers. ${APP_NAME}_backend.tls=true"
+      networks:
+        - proxy
+        -  ${APP_NAME}_network   
+     ${APP_NAME}_postgres:
+        image: postgres:15
+        container_name:  ${APP_NAME}_postgres
+        restart: always
+        env_file:
+          - .env.db
+        volumes:
+          - pgdata:/var/lib/postgresql/data
+          - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+        networks:
+          -  ${APP_NAME}_network
+          - proxy
+        ports:
+          - 5433:5432
+     ${APP_NAME}_pgadmin:
+      image: dpage/pgadmin4
+      container_name:  ${APP_NAME}_pgadmin
+      restart: always
+      env_file:
+        - .env.pgadmin
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers. ${APP_NAME}_pgadmin.entrypoints=websecure"
+        - "traefik.http.routers. ${APP_NAME}_pgadmin.rule=Host(` ${APP_NAME}db.localhost`)"
+        - "traefik.http.services. ${APP_NAME}_pgadmin.loadbalancer.server.port=80"
+        - "traefik.http.routers. ${APP_NAME}_pgadmin.tls=true"
+      depends_on:
+        -  ${APP_NAME}_postgres
+      networks:
+        - proxy
+        -  ${APP_NAME}_network    
+      volumes:
+        - pgadmin_data:/var/lib/pgadmin
+  networks:
+    # Le réseau Docker interne nommé "portfolio_network" est utilisé pour permettre la communication entre les services définis dans ce fichier docker-compose.yml, à savoir l'application PHP (app), le serveur Nginx (frontend_portfolio) et la base de données MySQL (portfolio_db). Ce réseau isolé assure que ces services peuvent interagir entre eux de manière sécurisée et efficace, sans interférence avec d'autres conteneurs ou services externes. 
+     ${APP_NAME}_network:
+      driver: bridge
+    proxy:
+      external: true
+      # Le réseau Docker externe nommé "proxy" est utilisé pour permettre la communication entre les services définis dans ce fichier docker-compose.yml et d'autres services ou conteneurs Docker qui font partie du même réseau "proxy". Ce réseau est géré par le reverse proxy Traefik, facilitant ainsi la gestion du trafic réseau entre les différents services.
+      # Le service "frontend" utilise ce réseau pour être accessible via Traefik et l'url "https://portfolio.localhost", tandis que le service "app" (l'application PHP) et le service "portfolio_db" (la base de données MySQL) peuvent également communiquer entre eux et avec d'autres services sur ce réseau. 
+  volumes:
+    pgdata:
+    pgadmin_data:

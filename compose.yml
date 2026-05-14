@@ -1,0 +1,80 @@
+  services:
+     sinfar_expfrontend:
+      build: ./frontend
+      container_name:  sinfar_expfrontend
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers. sinfar_expfrontend.entrypoints=websecure"
+        - "traefik.http.routers. sinfar_expfrontend.rule=Host(` boiler.localhost`)"
+        - "traefik.http.services. sinfar_expfrontend.loadbalancer.server.port=5173"
+        - "traefik.http.routers. sinfar_expfrontend.tls=true"
+      depends_on:
+        -  sinfar_expbackend
+      networks:
+        - proxy
+        -  sinfar_network
+      volumes:
+        - ./frontend/src:/app/src
+     sinfar_expbackend:
+      build: ./backend
+      container_name:  sinfar_expbackend
+      ports:
+        - "3000:3000"
+      volumes:
+        - ./backend:/app
+      command: npm run dev
+      depends_on:
+        -  sinfar_exppostgres
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers. sinfar_expbackend.entrypoints=websecure"
+        - "traefik.http.routers. sinfar_expbackend.rule=Host(` boiler-api.localhost`)"
+        - "traefik.http.services. sinfar_expbackend.loadbalancer.server.port=3000"
+        - "traefik.http.routers. sinfar_expbackend.tls=true"
+      networks:
+        - proxy
+        -  sinfar_network   
+     sinfar_exppostgres:
+        image: postgres:15
+        container_name:  sinfar_exppostgres
+        restart: always
+        env_file:
+          - .env.db
+        volumes:
+          - pgdata:/var/lib/postgresql/data
+          - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+        networks:
+          -  sinfar_network
+          - proxy
+        ports:
+          - 5433:5432
+     sinfar_exppgadmin:
+      image: dpage/pgadmin4
+      container_name:  sinfar_exppgadmin
+      restart: always
+      env_file:
+        - .env.pgadmin
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers. sinfar_exppgadmin.entrypoints=websecure"
+        - "traefik.http.routers. sinfar_exppgadmin.rule=Host(` boilerdb.localhost`)"
+        - "traefik.http.services. sinfar_exppgadmin.loadbalancer.server.port=80"
+        - "traefik.http.routers. sinfar_exppgadmin.tls=true"
+      depends_on:
+        -  sinfar_exppostgres
+      networks:
+        - proxy
+        -  sinfar_network    
+      volumes:
+        - pgadmin_data:/var/lib/pgadmin
+  networks:
+    # Le réseau Docker interne nommé "portfolio_network" est utilisé pour permettre la communication entre les services définis dans ce fichier docker-compose.yml, à savoir l'application PHP (app), le serveur Nginx (frontend_portfolio) et la base de données MySQL (portfolio_db). Ce réseau isolé assure que ces services peuvent interagir entre eux de manière sécurisée et efficace, sans interférence avec d'autres conteneurs ou services externes. 
+    sinfar_network:
+      driver: bridge
+    proxy:
+      external: true
+      # Le réseau Docker externe nommé "proxy" est utilisé pour permettre la communication entre les services définis dans ce fichier docker-compose.yml et d'autres services ou conteneurs Docker qui font partie du même réseau "proxy". Ce réseau est géré par le reverse proxy Traefik, facilitant ainsi la gestion du trafic réseau entre les différents services.
+      # Le service "frontend" utilise ce réseau pour être accessible via Traefik et l'url "https://portfolio.localhost", tandis que le service "app" (l'application PHP) et le service "portfolio_db" (la base de données MySQL) peuvent également communiquer entre eux et avec d'autres services sur ce réseau. 
+  volumes:
+    pgdata:
+    pgadmin_data:

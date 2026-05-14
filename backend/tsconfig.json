@@ -1,0 +1,19 @@
+
+{
+  "compilerOptions": {
+    "target": "ES2020",                // Support des features modernes
+    "module": "commonjs",             // Compatible avec Node.js
+    "outDir": "dist",                 // Dossier de sortie
+    "rootDir": "src",                 // Dossier source
+    "strict": true,                   // Vérifications strictes
+    "esModuleInterop": true,          // Importation des modules CommonJS
+    "experimentalDecorators": true,   // Active les décorateurs TypeORM
+    "emitDecoratorMetadata": true,    // Génère les métadonnées pour TypeORM
+    "useDefineForClassFields": false, // Désactive les nouveaux decorators TS 5
+    "skipLibCheck": true              // Ignore les checks des libs
+  },
+  "include": ["src/**/*.ts",
+    "src/types/**/*.d.ts" 
+],
+  "exclude": ["node_modules"]
+}

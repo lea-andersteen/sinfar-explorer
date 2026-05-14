@@ -1,0 +1,15 @@
+meta {
+  name: LIST USERS
+  type: http
+  seq: 1
+}
+
+get {
+  url: https://boiler-api.localhost/users/
+  body: none
+  auth: inherit
+}
+
+settings {
+  encodeUrl: true
+}

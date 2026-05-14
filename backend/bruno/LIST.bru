@@ -1,0 +1,23 @@
+meta {
+  name: LIST
+  type: http
+  seq: 5
+}
+
+get {
+  url: https://boiler-api.localhost/api/users/
+  body: none
+  auth: inherit
+}
+
+body:json {
+   {
+    "email": "lea.andersteen@archeterre.ovh",
+    "password": "hC8Hh?mv+Z+Zk}~"
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

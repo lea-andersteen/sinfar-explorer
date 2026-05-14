@@ -1,0 +1,23 @@
+meta {
+  name: UPDATE
+  type: http
+  seq: 7
+}
+
+put {
+  url: https://boiler-api.localhost/api/users/2
+  body: json
+  auth: inherit
+}
+
+body:json {
+   {
+    "email": "lea.andersteen@archeterre.ovh",
+    "password": "hC8Hh?mv+Z+Zk}~"
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
